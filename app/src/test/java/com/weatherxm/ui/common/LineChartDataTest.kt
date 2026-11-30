@@ -118,6 +118,11 @@ class LineChartDataTest : BehaviorSpec({
                     }
                 }
             }
+            then("the LineDataSets with values should be highlightable") {
+                lineChartData.getLineDataSetsWithValues(label).forEach {
+                    it.isHighlightEnabled shouldBe true
+                }
+            }
         }
     }
 
@@ -147,6 +152,11 @@ class LineChartDataTest : BehaviorSpec({
                         it.x shouldBe 5.0
                         it.y shouldBe Float.NaN
                     }
+                }
+            }
+            then("the LineDataSets of the gaps should NOT be highlightable") {
+                lineChartData.getEmptyLineDataSets(label).forEach {
+                    it.isHighlightEnabled shouldBe false
                 }
             }
         }

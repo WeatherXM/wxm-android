@@ -85,12 +85,14 @@ class LineChartView : LinearLayout {
 
     fun getChart(): LineChart = binding.chart
 
-    fun getDatasetsSize(): Int {
-        return if (binding.chart.data == null) 0 else binding.chart.data.dataSets.size
-    }
-
     fun onHighlightValue(x: Float, dataSetIndex: Int?) {
-        if (binding.chart.data == null || dataSetIndex == null) return
+        if (binding.chart.data == null) return
+        if (dataSetIndex == null) {
+            // There is no value to highlight at this x (i.e. a gap), so clear any stale highlight
+            binding.chart.highlightValue(null)
+            onClearHighlight()
+            return
+        }
         binding.chart.highlightValue(x, dataSetIndex)
     }
 
