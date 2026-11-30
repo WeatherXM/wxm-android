@@ -92,8 +92,8 @@ class ChartsView : LinearLayout {
                              */
                             val unit = UnitSelector.getTemperatureUnit(context).unit
                             val temperature = "${formatNumber(e.y, 1)}$unit"
-                            val feelsLike =
-                                "${formatNumber(feelsLikeData.entries[e.x.toInt()].y, 1)}$unit"
+                            val feelsLikeValue = feelsLikeData.getEntryValueForTooltip(e.x)
+                            val feelsLike = "${formatNumber(feelsLikeValue, 1)}$unit"
                             binding.chartTemperature.onHighlightedData(time, temperature, feelsLike)
 
                             autoHighlightCharts(e.x)
@@ -246,7 +246,7 @@ class ChartsView : LinearLayout {
 
             if (radiationData.isDataValid()) {
                 val radiation =
-                    getFormattedSolarRadiation(context, radiationData.entries[e.x.toInt()].y)
+                    getFormattedSolarRadiation(context, radiationData.getEntryValueForTooltip(e.x))
                 binding.chartSolar.onHighlightedData(time, uv, radiation)
             } else {
                 binding.chartSolar.onHighlightedData(time, uv)
@@ -269,11 +269,11 @@ class ChartsView : LinearLayout {
             val rateUnit = UnitSelector.getPrecipitationUnit(context, true)
 
             val accumulatedValue = formatNumber(
-                secondaryData.entries[e.x.toInt()].y,
+                secondaryData.getEntryValueForTooltip(e.x),
                 getDecimalsPrecipitation(accumulatedUnit.type)
             )
             val rateValue = formatNumber(
-                primaryData.entries[e.x.toInt()].y,
+                primaryData.getEntryValueForTooltip(e.x),
                 getDecimalsPrecipitation(rateUnit.type)
             )
             binding.chartPrecipitation.onHighlightedData(
@@ -297,11 +297,11 @@ class ChartsView : LinearLayout {
             val time = secondaryData.timestamps[e.x.toInt()]
             val precipUnit = UnitSelector.getPrecipitationUnit(context, false)
             val precipitationValue = formatNumber(
-                primaryData.entries[e.x.toInt()].y,
+                primaryData.getEntryValueForTooltip(e.x),
                 getDecimalsPrecipitation(precipUnit.type)
             )
             val percentage = Weather.getFormattedPrecipitationProbability(
-                secondaryData.entries[e.x.toInt()].y.toInt()
+                secondaryData.getEntryValueForTooltip(e.x)?.toInt()
             )
             binding.chartPrecipitation.onHighlightedData(
                 time,
@@ -326,11 +326,12 @@ class ChartsView : LinearLayout {
             val windUnit = UnitSelector.getWindUnit(context)
             val decimals = getWindDecimals(windUnit.type)
             val windSpeed = formatNumber(e.y, decimals)
-            val windDirection =
-                getFormattedWindDirection(context, windDirectionData.entries[e.x.toInt()].y.toInt())
+            val windDirection = getFormattedWindDirection(
+                context, windDirectionData.getEntryValueForTooltip(e.x)?.toInt()
+            )
 
             if (windGustData.isDataValid()) {
-                val windGust = formatNumber(windGustData.entries[e.x.toInt()].y, decimals)
+                val windGust = formatNumber(windGustData.getEntryValueForTooltip(e.x), decimals)
                 binding.chartWind.onHighlightedData(
                     time,
                     "$windSpeed${windUnit.unit} $windDirection",
@@ -353,29 +354,12 @@ class ChartsView : LinearLayout {
         if (onAutoHighlighting) return
         onAutoHighlighting = true
         with(binding) {
-            val temperatureDataSetIndex = getDataSetIndexForHighlight(
-                x, temperatureDataSets, chartTemperature.getDatasetsSize() / 2
-            )
-            val precipDataSetIndex = getDataSetIndexForHighlight(
-                x, precipDataSets, chartPrecipitation.getDatasetsSize() / 2
-            )
-            val windDataSetIndex = getDataSetIndexForHighlight(
-                x, windDataSets, chartWind.getDatasetsSize() / 2
-            )
-            val humidityDataSetIndex =
-                getDataSetIndexForHighlight(x, humidityDataSets, 0)
-            val pressureDataSetIndex =
-                getDataSetIndexForHighlight(x, pressureDataSets, 0)
-            val solarDataSetIndex = getDataSetIndexForHighlight(
-                x, solarDataSets, chartSolar.getDatasetsSize() / 2
-            )
-
-            chartTemperature.onHighlightValue(x, temperatureDataSetIndex)
-            chartPrecipitation.onHighlightValue(x, precipDataSetIndex)
-            chartWind.onHighlightValue(x, windDataSetIndex)
-            chartHumidity.onHighlightValue(x, humidityDataSetIndex)
-            chartPressure.onHighlightValue(x, pressureDataSetIndex)
-            chartSolar.onHighlightValue(x, solarDataSetIndex)
+            chartTemperature.onHighlightValue(x, temperatureDataSets.getIndexForHighlight(x))
+            chartPrecipitation.onHighlightValue(x, precipDataSets.getIndexForHighlight(x))
+            chartWind.onHighlightValue(x, windDataSets.getIndexForHighlight(x))
+            chartHumidity.onHighlightValue(x, humidityDataSets.getIndexForHighlight(x))
+            chartPressure.onHighlightValue(x, pressureDataSets.getIndexForHighlight(x))
+            chartSolar.onHighlightValue(x, solarDataSets.getIndexForHighlight(x))
         }
         onAutoHighlighting = false
     }
@@ -389,19 +373,11 @@ class ChartsView : LinearLayout {
         }
     }
 
-    private fun getDataSetIndexForHighlight(
-        x: Float,
-        dataSet: MutableMap<Int, List<Float>>,
-        fallback: Int
-    ): Int {
-        return dataSet.filterValues {
-            it.contains(x)
-        }.keys.let {
-            if (it.isNotEmpty()) {
-                it.first()
-            } else {
-                fallback
-            }
-        }
+    /**
+     * Returns the index of the highlightable LineDataSet that contains this x,
+     * or null if there is no value at this x (i.e. it is in a gap).
+     */
+    private fun Map<Int, List<Float>>.getIndexForHighlight(x: Float): Int? {
+        return filterValues { it.contains(x) }.keys.firstOrNull()
     }
 }

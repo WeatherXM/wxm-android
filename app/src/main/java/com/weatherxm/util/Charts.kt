@@ -378,8 +378,8 @@ fun LineChart.initPrecipitation24hChart(
     notifyDataSetChanged()
 
     return createDataSetToXPointsMap(
-        primaryDataSetsWithValues.size + primaryEmptyLineDataSets.size,
-        secondaryDataLineDataSetsWithValues
+        secondaryDataLineDataSetsWithValues.size + secondaryDataEmptyLineDataSets.size,
+        primaryDataSetsWithValues
     )
 }
 

@@ -562,7 +562,7 @@ data class LineChartData(
                  * list of continuous gap entries
                  */
                 if (tempEntries.isNotEmpty() && tempEntries.last().x != it.x - 1) {
-                    dataSets.add(LineDataSet(tempEntries, label))
+                    dataSets.add(createGapLineDataSet(tempEntries, label))
                     tempEntries = mutableListOf()
                 }
                 tempEntries.add(it)
@@ -572,10 +572,20 @@ data class LineChartData(
          * If we reached the end of the entries list and we have a pending LineDataSet to add
          */
         if (tempEntries.isNotEmpty()) {
-            dataSets.add(LineDataSet(tempEntries, label))
+            dataSets.add(createGapLineDataSet(tempEntries, label))
         }
 
         return dataSets
+    }
+
+    /**
+     * The LineDataSets of the gaps contain only NaN values so they should never be highlighted,
+     * otherwise the highlight (which is enabled by default) gets "trapped" in the gap.
+     */
+    private fun createGapLineDataSet(entries: MutableList<Entry>, label: String): LineDataSet {
+        return LineDataSet(entries, label).apply {
+            isHighlightEnabled = false
+        }
     }
 
     fun getEntryValueForTooltip(position: Float): Float? {
