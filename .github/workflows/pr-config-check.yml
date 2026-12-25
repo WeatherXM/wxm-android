@@ -1,0 +1,31 @@
+name: Config Check
+
+on:
+  pull_request:
+    types: [ opened, reopened, synchronize ]
+
+jobs:
+  config-check:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      API_URL: ${{ secrets.API_URL }}
+      CLAIM_APP_URL: ${{ secrets.CLAIM_APP_URL }}
+      MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+      ENCODED_RELEASE_KEYSTORE: ${{ secrets.ENCODED_RELEASE_KEYSTORE }}
+      ENCODED_GOOGLE_SERVICES: ${{ secrets.ENCODED_GOOGLE_SERVICES }}
+      ENCODED_SERVICE_ACCOUNT: ${{ secrets.ENCODED_SERVICE_ACCOUNT }}
+      RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Show build configuration
+        run: |
+          echo "api_url=$API_URL"
+          echo "claim_app_url=$CLAIM_APP_URL"
+          echo "mapbox_len=${#MAPBOX_ACCESS_TOKEN}"
+          echo "keystore_len=${#ENCODED_RELEASE_KEYSTORE}"
+          echo "google_services_len=${#ENCODED_GOOGLE_SERVICES}"
+          echo "service_account_len=${#ENCODED_SERVICE_ACCOUNT}"
+          echo "keystore_pass_len=${#RELEASE_KEYSTORE_PASSWORD}"
+          echo "token_len=${#GH_TOKEN}"
+          echo "runner: $(hostname) $(uname -mr)"
